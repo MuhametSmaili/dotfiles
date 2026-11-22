@@ -16,6 +16,10 @@ __pycache__/
 
 .config/gh/hosts.yml
 
+# Alfred runtime preferences and generated workflow packages
+/.config/alfred/**/prefs.plist
+*.alfredworkflow
+
 # Override global gitignore for tracked agent configuration directories
 !.kiro/
 !.claude/

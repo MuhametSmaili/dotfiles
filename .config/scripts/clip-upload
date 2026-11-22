@@ -26,6 +26,7 @@
 #   export CLIP_UPLOAD_dev_HOST="dev_env"
 #   export CLIP_UPLOAD_dev_DIR="~/inbox/screenshots"
 #   export CLIP_UPLOAD_dev_URL=""               # optional public URL prefix
+#   export CLIP_UPLOAD_dev_SHARED=0             # set to 1 for readable-by-others files
 #   export CLIP_UPLOAD_dev_DISPLAY=":99"        # remote X display (default :99,
 #                                               # set to "" to skip remote clipboard)
 #
@@ -202,12 +203,15 @@ host_var="CLIP_UPLOAD_${PROFILE}_HOST"
 dir_var="CLIP_UPLOAD_${PROFILE}_DIR"
 url_var="CLIP_UPLOAD_${PROFILE}_URL"
 disp_var="CLIP_UPLOAD_${PROFILE}_DISPLAY"
+shared_var="CLIP_UPLOAD_${PROFILE}_SHARED"
 
 HOST="${!host_var:-}"
 DIR="${!dir_var:-~/inbox/screenshots}"
 URL="${!url_var:-}"
 # "-" (not ":-") so an explicitly empty value disables the remote clipboard.
 CLIP_DISPLAY="${!disp_var-:99}"
+SHARED="${!shared_var:-0}"
+[[ "$SHARED" == 0 || "$SHARED" == 1 ]] || die "${shared_var} must be 0 or 1"
 
 # Also interpolated into the remote command, so keep it to ":<number>".
 [[ "$CLIP_DISPLAY" =~ ^(:[0-9]{1,3})?$ ]] \
@@ -338,11 +342,22 @@ upload_and_report() {
     local remote_body
     read -r -d '' remote_body <<'EOF' || true
 set -e
-umask 022
+if [ "$SHARED" = 1 ]; then
+  umask 022
+else
+  umask 077
+fi
 mkdir -p "$DIR_"
-cat > "$DIR_/.$NAME.part"
-mv "$DIR_/.$NAME.part" "$DIR_/$NAME"
-ln -sfn "$DIR_/$NAME" "$DIR_/latest.png" \
+tmp=$(mktemp "$DIR_/.upload.XXXXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+cat > "$tmp"
+if [ "$SHARED" = 1 ]; then
+  chmod 0644 "$tmp"
+else
+  chmod 0600 "$tmp"
+fi
+mv -f -- "$tmp" "$DIR_/$NAME"
+ln -sfn "$NAME" "$DIR_/latest.png" \
   || echo "warn: could not update latest.png symlink"
 
 if [ -n "$DISP" ]; then
@@ -364,7 +379,7 @@ fi
 EOF
 
     local header lib=""
-    header="DIR_=\"$REMOTE_DIR\"; NAME=\"$FILENAME\"; DISP=\"$CLIP_DISPLAY\""
+    header="DIR_=\"$REMOTE_DIR\"; NAME=\"$FILENAME\"; DISP=\"$CLIP_DISPLAY\"; SHARED=\"$SHARED\""
     if [[ -n "$CLIP_DISPLAY" ]]; then
         lib="CLIP_DISPLAY_LIB=1"$'\n'"$(cat "$CLIP_DISPLAY_HELPER")"
     fi

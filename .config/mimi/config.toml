@@ -157,6 +157,18 @@ app = "Vicinae"
 manage = false
 
 [[tiling.rules]]
+bundle_id = "com.runningwithcrayons.Alfred"
+manage = false
+
+[[tiling.rules]]
+bundle_id = "com.runningwithcrayons.Alfred-UI"
+manage = false
+
+[[tiling.rules]]
+bundle_id = "com.runningwithcrayons.Alfred-Preferences"
+manage = false
+
+[[tiling.rules]]
 bundle_id = "com.apple.finder"
 title = "^(Copy|Move|Info|Preferences)"
 manage = false
