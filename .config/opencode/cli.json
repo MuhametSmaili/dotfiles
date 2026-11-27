@@ -38,5 +38,6 @@
   },
   "prompt": {
     "image_preview": true
-  }
+  },
+  "highlights": true
 }
