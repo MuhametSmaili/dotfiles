@@ -131,6 +131,9 @@
         "sct_screen_record": {
           "alias": "sr"
         },
+        "sct_shotbolt_history": {
+          "alias": "sh"
+        },
         "sct_shottr_area": {
           "alias": "sa"
         },

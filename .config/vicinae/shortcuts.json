@@ -1,37 +1,44 @@
 [
   {
     "id": "sct_shottr_area",
-    "name": "Shottr Area",
-    "icon": "icon://bundle//Applications/Shottr.app",
-    "url": "shottr://grab/area",
+    "name": "Shotbolt Area",
+    "icon": "icon://bundle//Applications/Shotbolt.app",
+    "url": "shotbolt://capture-area",
     "app": "default"
   },
   {
     "id": "sct_shottr_ocr",
-    "name": "Shottr OCR",
-    "icon": "icon://bundle//Applications/Shottr.app",
-    "url": "shottr://ocr",
+    "name": "Shotbolt OCR",
+    "icon": "icon://bundle//Applications/Shotbolt.app",
+    "url": "shotbolt://capture-text",
     "app": "default"
   },
   {
     "id": "sct_shottr_window",
-    "name": "Shottr Window",
-    "icon": "icon://bundle//Applications/Shottr.app",
-    "url": "shottr://grab/window",
+    "name": "Shotbolt Window",
+    "icon": "icon://bundle//Applications/Shotbolt.app",
+    "url": "shotbolt://capture-window",
     "app": "default"
   },
   {
     "id": "sct_shottr_fullscreen",
-    "name": "Shottr Fullscreen",
-    "icon": "icon://bundle//Applications/Shottr.app",
-    "url": "shottr://grab/fullscreen",
+    "name": "Shotbolt Fullscreen",
+    "icon": "icon://bundle//Applications/Shotbolt.app",
+    "url": "shotbolt://capture-fullscreen",
     "app": "default"
   },
   {
     "id": "sct_shottr_scrolling",
-    "name": "Shottr Scrolling",
-    "icon": "icon://bundle//Applications/Shottr.app",
-    "url": "shottr://grab/scrolling",
+    "name": "Shotbolt Scrolling",
+    "icon": "icon://bundle//Applications/Shotbolt.app",
+    "url": "shotbolt://scrolling-capture",
+    "app": "default"
+  },
+  {
+    "id": "sct_shotbolt_history",
+    "name": "Shotbolt History",
+    "icon": "icon://bundle//Applications/Shotbolt.app",
+    "url": "shotbolt://open-history",
     "app": "default"
   },
   {

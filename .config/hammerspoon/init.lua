@@ -61,17 +61,18 @@ spoon.Leader.create(meh, "space", {
 	s = {
 		label = "Screenshot",
 		group = {
-			a = { label = "Area(shottr)", action = spoon.Leader.open("shottr://grab/area") },
+			a = { label = "Area", action = spoon.Leader.open("shotbolt://capture-area") },
 			-- A = {
 			-- 	label = "Area",
 			-- 	action = function()
 			-- 		hs.eventtap.keyStroke({ "ctrl", "cmd", "shift" }, "4", 0)
 			-- 	end,
 			-- },
-			o = { label = "OCR", action = spoon.Leader.open("shottr://ocr") },
-			w = { label = "Window", action = spoon.Leader.open("shottr://grab/window") },
-			f = { label = "Fullscreen", action = spoon.Leader.open("shottr://grab/fullscreen") },
-			s = { label = "Scrolling", action = spoon.Leader.open("shottr://grab/scrolling") },
+			o = { label = "OCR", action = spoon.Leader.open("shotbolt://capture-text") },
+			w = { label = "Window", action = spoon.Leader.open("shotbolt://capture-window") },
+			f = { label = "Fullscreen", action = spoon.Leader.open("shotbolt://capture-fullscreen") },
+			s = { label = "Scrolling", action = spoon.Leader.open("shotbolt://scrolling-capture") },
+			h = { label = "History", action = spoon.Leader.open("shotbolt://open-history") },
 			r = {
 				label = "Record (macOS)",
 				action = function()
