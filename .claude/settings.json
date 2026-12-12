@@ -1,7 +1,5 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
-  "model": "opus",
-  "alwaysThinkingEnabled": true,
   "permissions": {
     "allow": [
       "Bash(ast-grep *)",
@@ -80,5 +78,16 @@
       "Read(.envrc)",
       "Read(secrets/*)"
     ]
+  },
+  "model": "opus",
+  "alwaysThinkingEnabled": true,
+  "tui": "fullscreen",
+  "preferredNotifChannel": "auto",
+  "feedbackDrafts": "off",
+  "includeCoAuthoredBy": false,
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
   }
 }

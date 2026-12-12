@@ -66,7 +66,6 @@ The other `.lua` files in this folder are my personal modules. The
 because they depend on my apps and my workflow. They are small, and you can copy
 them:
 
-- `appdeck.lua` — an app launcher grid (Meh+Tab)
 - `bing.lua` — a daily Bing wallpaper, with a region picker
 - `capsmeh.lua` — Caps Lock acts as Meh when you hold it, and as Escape when you tap it
 - `ghostty.lua` — opens a Ghostty window in a directory

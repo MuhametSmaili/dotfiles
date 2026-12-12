@@ -10,7 +10,6 @@ local CapsMeh = require("capsmeh")
 local SSH = require("ssh")
 local Bing = require("bing")
 local Ghostty = require("ghostty")
-local AppDeck = require("appdeck")
 local MarkdownPaste = require("markdown-paste")
 
 Bing.start()
@@ -23,7 +22,6 @@ hs.loadSpoon("Awake")
 hs.loadSpoon("CleanMode")
 hs.loadSpoon("Leader")
 
-hs.hotkey.bind(meh, "tab", AppDeck.toggle)
 hs.hotkey.bind(meh, "v", MarkdownPaste.convert)
 
 spoon.Leader.create(meh, "space", {
