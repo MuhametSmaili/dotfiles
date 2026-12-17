@@ -36,6 +36,12 @@ export FZF_ALT_C_OPTS="--preview 'tree -C {} | head -200'"
 export FZF_CTRL_T_OPTS="--preview 'bat --style=numbers --color=always {} 2>/dev/null || cat {}'"
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 
-if command -v fzf >/dev/null 2>&1; then
-    source <(fzf --zsh)
+# Cache `fzf --zsh`; regenerate only when the fzf binary changes.
+if (( $+commands[fzf] )); then
+    _fzf_cache="$HOME/.zsh/cache/fzf.zsh"
+    if [[ ! -s $_fzf_cache || $commands[fzf] -nt $_fzf_cache ]]; then
+        mkdir -p "${_fzf_cache:h}" && fzf --zsh >| "$_fzf_cache"
+    fi
+    source "$_fzf_cache"
+    unset _fzf_cache
 fi

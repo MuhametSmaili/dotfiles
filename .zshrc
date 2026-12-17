@@ -19,8 +19,11 @@ export PATH
 # ------------------------------------------------------------
 [[ -f /etc/os-release ]] && grep -q 'ubuntu' /etc/os-release && export MISE_ENV=ubuntu
 
-if command -v mise >/dev/null 2>&1; then
-    eval "$(mise activate zsh)"
+# Put mise shims on PATH now so tools work from the first keystroke; the full
+# `mise activate` (env vars, per-directory hooks) is deferred until after the
+# first prompt is drawn -- see the zinit block below.
+if (( $+commands[mise] )); then
+    path=("${XDG_DATA_HOME:-$HOME/.local/share}/mise/shims" $path)
 fi
 
 # System-specific configs
@@ -88,7 +91,15 @@ ZSH_AUTOSUGGEST_USE_ASYNC=true
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 
 # --- Plugins ---
-zinit ice wait lucid
+# zsh-z is tiny; we also use its deferred load to run the full mise activation
+# right after the first prompt appears.
+zinit ice wait lucid atload'_mise_deferred_activate'
+_mise_deferred_activate() {
+    unfunction _mise_deferred_activate
+    (( $+commands[mise] )) || return
+    path=(${path:#*/mise/shims})   # real install dirs take over from the shims
+    eval "$(mise activate zsh)"
+}
 zinit light agkozak/zsh-z                # Fast directory jump
 
 zinit ice wait lucid
@@ -115,7 +126,18 @@ zinit light sindresorhus/pure            # Prompt
 # Completion init (single compinit call)
 [[ ! -d "$HOME/.zsh/cache" ]] && mkdir -p "$HOME/.zsh/cache"
 autoload -Uz compinit
-compinit -d "$HOME/.zsh/cache/zcompdump-${ZSH_VERSION}"
+_zcompdump="$HOME/.zsh/cache/zcompdump-${ZSH_VERSION}"
+# Run the full security check (compaudit) at most once a day; otherwise trust the dump.
+_fresh=( "$_zcompdump"(N.mh-24) )
+if (( $#_fresh )); then
+    compinit -C -d "$_zcompdump"
+else
+    compinit -d "$_zcompdump"
+    touch "$_zcompdump"
+fi
+# Compile the dump so later shells load bytecode.
+[[ ! -s "$_zcompdump.zwc" || "$_zcompdump" -nt "$_zcompdump.zwc" ]] && zcompile "$_zcompdump"
+unset _zcompdump _fresh
 zinit cdreplay -q
 
 # ------------------------------------------------------------
