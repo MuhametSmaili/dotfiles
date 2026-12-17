@@ -22,6 +22,7 @@ lua = "5.4"
 node = "24"
 python = "3.13"
 rust = "latest"
+"asdf:mise-plugins/mise-tmux" = "3.8"
 
 
 [tool_alias]

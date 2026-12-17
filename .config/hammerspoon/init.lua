@@ -4,16 +4,19 @@ local meh = { "ctrl", "alt", "shift" }
 hs.alert.defaultStyle.radius = 6
 hs.alert.show("Config reloaded")
 
-local KeyCaster = require("key-caster")
 local Mic = require("mic")
-local CapsMeh = require("capsmeh")
-local SSH = require("ssh")
 local Bing = require("bing")
 local Ghostty = require("ghostty")
 local MarkdownPaste = require("markdown-paste")
 
+-- Leader action that sends a keystroke.
+local function keys(mods, key)
+	return function()
+		hs.eventtap.keyStroke(mods, key, 0)
+	end
+end
+
 Bing.start()
-CapsMeh.start()
 
 hs.loadSpoon("GridMouse")
 spoon.GridMouse:bindHotkeys({ start = { meh, "g" } })
@@ -60,43 +63,21 @@ spoon.Leader.create(meh, "space", {
 		label = "Screenshot",
 		group = {
 			a = { label = "Area", action = spoon.Leader.open("shotbolt://capture-area") },
-			-- A = {
-			-- 	label = "Area",
-			-- 	action = function()
-			-- 		hs.eventtap.keyStroke({ "ctrl", "cmd", "shift" }, "4", 0)
-			-- 	end,
-			-- },
 			o = { label = "OCR", action = spoon.Leader.open("shotbolt://capture-text") },
 			w = { label = "Window", action = spoon.Leader.open("shotbolt://capture-window") },
 			f = { label = "Fullscreen", action = spoon.Leader.open("shotbolt://capture-fullscreen") },
 			s = { label = "Scrolling", action = spoon.Leader.open("shotbolt://scrolling-capture") },
 			h = { label = "History", action = spoon.Leader.open("shotbolt://open-history") },
-			r = {
-				label = "Record (macOS)",
-				action = function()
-					hs.eventtap.keyStroke({ "shift", "cmd" }, "5", 0)
-				end,
-			},
+			r = { label = "Record (macOS)", action = keys({ "shift", "cmd" }, "5") },
 		},
 	},
 	p = {
 		label = "Pick",
 		group = {
-			e = {
-				label = "Emoji",
-				action = function()
-					hs.eventtap.keyStroke({ "ctrl", "cmd" }, "space", 0)
-				end,
-			},
-			p = {
-				label = "1Password",
-				action = function()
-					hs.eventtap.keyStroke({ "shift", "cmd" }, "space", 0)
-				end,
-			},
+			e = { label = "Emoji", action = keys({ "ctrl", "cmd" }, "space") },
+			p = { label = "1Password", action = keys({ "shift", "cmd" }, "space") },
 			b = { label = "Color (bg)", action = spoon.Leader.open("pika://pick/background/hex") },
 			f = { label = "Color (fg)", action = spoon.Leader.open("pika://pick/foreground/hex") },
-			s = { label = "SSH host", action = SSH.pick },
 		},
 	},
 	b = {
@@ -112,7 +93,6 @@ spoon.Leader.create(meh, "space", {
 		label = "Toggle",
 		group = {
 			m = { label = "Mic mute", action = Mic.toggle },
-			k = { label = "Key Caster", action = KeyCaster.toggle },
 			c = { label = "Awake", action = spoon.Awake.toggle },
 			n = { label = "Clean Mode", action = spoon.CleanMode.toggle },
 		},
@@ -120,29 +100,12 @@ spoon.Leader.create(meh, "space", {
 	q = {
 		label = "Quit / Session",
 		group = {
-			l = {
-				label = "Lock screen",
-				action = function()
-					hs.caffeinate.lockScreen()
-				end,
-			},
-			s = {
-				label = "Sleep display",
-				action = function()
-					hs.caffeinate.systemSleep()
-				end,
-			},
-			o = {
-				label = "Log out",
-				action = function()
-					hs.caffeinate.logOut()
-				end,
-			},
+			l = { label = "Lock screen", action = hs.caffeinate.lockScreen },
+			s = { label = "Sleep display", action = hs.caffeinate.systemSleep },
+			o = { label = "Log out", action = hs.caffeinate.logOut },
 			e = {
 				label = "Empty trash",
-				action = function()
-					hs.osascript.applescript('tell application "Finder" to empty trash')
-				end,
+				action = spoon.Leader.task("/usr/bin/osascript", { "-e", 'tell application "Finder" to empty trash' }),
 			},
 		},
 	},

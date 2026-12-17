@@ -34,3 +34,8 @@ __pycache__/
 /.kiro/settings/*
 !/.kiro/settings/cli.json
 !/.kiro/settings/mcp.json
+
+# Hex writes these files (`hex commands init`)
+/.config/hex/AGENTS.md
+/.config/hex/hex.d.ts
+/.config/hex/tsconfig.json
