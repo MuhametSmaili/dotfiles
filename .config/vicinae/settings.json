@@ -9,166 +9,174 @@
 // Learn more about configuration at https://docs.vicinae.com/config
 
 {
-  "$schema": "https://vicinae.com/schemas/config.json",
-  "tray": {
-    "enabled": false
-  },
-  "global_shortcuts": {
-    "toggle": "control+SPACE"
-  },
-  "font": {
-    "normal": {
-      "family": "MonoLisaText Variable",
-      "size": 12
-    }
-  },
-  "theme": {
-    "dark": {
-      "name": "vicinae-dark"
-    }
-  },
-  "telemetry": {
-    "system_info": false
-  },
-  "launcher_window": {
-    "rounding": 10,
-    "opacity": 0,
-    "compact_mode": {
-      "enabled": true
-    },
-    "material": "blur"
-  },
-  "providers": {
-    "@MSmaili/quick-note": {
+   "$schema": "https://vicinae.com/schemas/config.json",
+   "tray": {
       "enabled": false
-    },
-    "@asubbotin/store.raycast.shell": {
-      "preferences": {
-        "arguments_terminal": false,
-        "arguments_terminal_type": "ghostty"
+   },
+   "global_shortcuts": {
+      "toggle": "control+SPACE"
+   },
+   "font": {
+      "normal": {
+         "family": "MonoLisaText Variable",
+         "size": 12
+      }
+   },
+   "theme": {
+      "dark": {
+         "name": "vicinae-dark"
+      }
+   },
+   "telemetry": {
+      "system_info": false
+   },
+   "launcher_window": {
+      "rounding": 10,
+      "opacity": 0,
+      "compact_mode": {
+         "enabled": true
       },
-      "entrypoints": {
-        "index": {
-          "alias": "!"
-        }
+      "material": "blur"
+   },
+   "providers": {
+      "@MSmaili/quick-note": {
+         "enabled": false
+      },
+      "@asubbotin/store.raycast.shell": {
+         "preferences": {
+            "arguments_terminal": false,
+            "arguments_terminal_type": "ghostty"
+         },
+         "entrypoints": {
+            "index": {
+               "alias": "!"
+            }
+         }
+      },
+      "@leonkohli/store.vicinae.process-manager": {
+         "preferences": {
+            "clear-search-after-kill": false,
+            "close-window-after-kill": false,
+            "process-limit": "100",
+            "refresh-interval": "2000",
+            "search-in-paths": true,
+            "search-in-pid": true,
+            "show-path": false,
+            "show-pid": true,
+            "show-system-processes": false,
+            "sort-by-memory": true
+         }
+      },
+      "@nikbpetrov/store.vicinae.it-tools": {
+         "enabled": false
+      },
+      "@sameoldlab/store.vicinae.fuzzy-files": {
+         "enabled": false,
+         "entrypoints": {
+            "find": {
+               "alias": "fzf"
+            }
+         }
+      },
+      "ai": {
+         "preferences": {
+            "providers": {
+               "opencode": {
+                  "type": "opencode",
+                  "fields": {}
+               }
+            },
+            "defaultModel": "opencode:opencode-go/deepseek-v4.1-flash",
+            "instructions": "",
+            "enableTools": true
+         },
+         "entrypoints": {
+            "quick": {
+               "alias": "ai"
+            }
+         }
+      },
+      "browser-extension": {
+         "enabled": false,
+         "entrypoints": {
+            "shortcut-active-tab": {
+               "enabled": true
+            }
+         }
+      },
+      "clipboard": {
+         "enabled": false
+      },
+      "core": {
+         "enabled": true
+      },
+      "developer": {
+         "enabled": false
+      },
+      "files": {
+         "entrypoints": {
+            "search": {
+               "alias": "f"
+            }
+         }
+      },
+      "manage-shortcuts": {
+         "enabled": true
+      },
+      "raycast-compat": {
+         "enabled": true
+      },
+      "scripts": {
+         "preferences": {
+            "customDirs": [
+               "/Users/esmamuh/dotfiles/.config/scripts/"
+            ]
+         }
+      },
+      "shortcuts": {
+         "enabled": true,
+         "entrypoints": {
+            "sct_screen_record": {
+               "alias": "sr"
+            },
+            "sct_shotbolt_history": {
+               "alias": "sh"
+            },
+            "sct_shottr_area": {
+               "alias": "sa"
+            },
+            "sct_shottr_fullscreen": {
+               "alias": "sf"
+            },
+            "sct_shottr_ocr": {
+               "alias": "so"
+            },
+            "sct_shottr_scrolling": {
+               "alias": "ss"
+            },
+            "sct_shottr_window": {
+               "alias": "sw"
+            }
+         }
+      },
+      "snippets": {
+         "enabled": false
+      },
+      "system": {
+         "enabled": true,
+         "entrypoints": {
+            "browse-apps": {
+               "enabled": true
+            },
+            "run": {
+               "preferences": {
+                  "default-action": "run"
+               }
+            }
+         }
+      },
+      "wm": {
+         "enabled": false
       }
-    },
-    "@leonkohli/store.vicinae.process-manager": {
-      "preferences": {
-        "clear-search-after-kill": false,
-        "close-window-after-kill": false,
-        "process-limit": "100",
-        "refresh-interval": "2000",
-        "search-in-paths": true,
-        "search-in-pid": true,
-        "show-path": false,
-        "show-pid": true,
-        "show-system-processes": false,
-        "sort-by-memory": true
-      }
-    },
-    "@nikbpetrov/store.vicinae.it-tools": {
-      "enabled": false
-    },
-    "@sameoldlab/store.vicinae.fuzzy-files": {
-      "enabled": false,
-      "entrypoints": {
-        "find": {
-          "alias": "fzf"
-        }
-      }
-    },
-    "ai": {
-      "preferences": {
-        "providers": {
-          "opencode": {
-            "type": "opencode",
-            "fields": {}
-          }
-        },
-        "defaultModel": "opencode:opencode/deepseek-v4.1-flash",
-        "instructions": "",
-        "enableTools": true
-      }
-    },
-    "browser-extension": {
-      "enabled": false,
-      "entrypoints": {
-        "shortcut-active-tab": {
-          "enabled": true
-        }
-      }
-    },
-    "clipboard": {
-      "enabled": false
-    },
-    "core": {
-      "enabled": true
-    },
-    "developer": {
-      "enabled": false
-    },
-    "files": {
-      "entrypoints": {
-        "search": {
-          "alias": "f"
-        }
-      }
-    },
-    "manage-shortcuts": {
-      "enabled": true
-    },
-    "raycast-compat": {
-      "enabled": true
-    },
-    "scripts": {
-      "preferences": {
-        "customDirs": ["/Users/esmamuh/dotfiles/.config/scripts/"]
-      }
-    },
-    "shortcuts": {
-      "entrypoints": {
-        "sct_screen_record": {
-          "alias": "sr"
-        },
-        "sct_shotbolt_history": {
-          "alias": "sh"
-        },
-        "sct_shottr_area": {
-          "alias": "sa"
-        },
-        "sct_shottr_fullscreen": {
-          "alias": "sf"
-        },
-        "sct_shottr_ocr": {
-          "alias": "so"
-        },
-        "sct_shottr_scrolling": {
-          "alias": "ss"
-        },
-        "sct_shottr_window": {
-          "alias": "sw"
-        }
-      }
-    },
-    "snippets": {
-      "enabled": false
-    },
-    "system": {
-      "enabled": true,
-      "entrypoints": {
-        "browse-apps": {
-          "enabled": true
-        },
-        "run": {
-          "preferences": {
-            "default-action": "run"
-          }
-        }
-      }
-    },
-    "wm": {
-      "enabled": false
-    }
-  }
+   }
 }

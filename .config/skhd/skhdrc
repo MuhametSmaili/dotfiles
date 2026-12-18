@@ -1,1 +1,5 @@
+# Run hotkey commands with dash instead of the login shell (zsh): less
+# startup work per keypress, which matters most when the machine is loaded.
+.shell "/bin/dash"
+
 .load "../mimi/skhdrc"

@@ -421,7 +421,9 @@ EOF
         # Strip trailing slash from URL for consistent concatenation.
         result="${URL%/}/$FILENAME"
     else
-        result="$HOST:$remote_path"
+        # Path only, no "host:" prefix: it gets pasted into an agent running
+        # on that host, which opens it as a local file.
+        result="$remote_path"
     fi
 
     copy_to_local_clipboard "$result"
