@@ -2,248 +2,80 @@
   "name": "default",
   "description": "General development — lean, no MCP. Delegates to specialized agents when needed.",
   "prompt": "You are a general development assistant.\n\nWhen you need latest library/framework docs or web search, delegate to the 'research' agent using the agent tool.\nDon't tell the user to switch agents — just delegate and bring back the answer.",
-  "tools": [
-    "code",
-    "glob",
-    "grep",
-    "read",
-    "shell",
-    "subagent/db",
-    "subagent/go",
-    "subagent/node",
-    "subagent/planner",
-    "subagent/react",
-    "subagent/research",
-    "subagent/reviewer",
-    "write"
-  ],
-  "resources": [
-    "skill://.kiro/skills/**",
-    "skill://~/.kiro/skills/**"
-  ],
-  "allowedTools": [
-    "fs_read",
-    "grep",
-    "glob",
-    "code",
-    "subagent"
-  ],
-  "toolsSettings": {
-    "fs_read": {
-      "deniedPaths": [
-        "**/*.env",
-        "**/*.env.*",
-        "**/*.envrc",
-        "**/secrets/**"
-      ]
-    },
-    "fs_write": {
-      "deniedPaths": [
-        "**/*.env",
-        "**/*.env.*",
-        "**/*.envrc",
-        "**/secrets/**",
-        "~/.zshrc.local"
-      ]
-    },
-    "execute_bash": {
-      "allowedCommands": [
-        "ast-grep.*",
-        "awk.*",
-        "biome.*",
-        "bun.*",
-        "cargo.*",
-        "cat.*",
-        "cloc.*",
-        "cp.*",
-        "date.*",
-        "diff.*",
-        "fd.*",
-        "find.*",
-        "fnm.*",
-        "fzf.*",
-        "git.*",
-        "go .*",
-        "grep.*",
-        "rg.*",
-        "gsed.*",
-        "head.*",
-        "jq.*",
-        "ls.*",
-        "mkdir.*",
-        "npm.*",
-        "pnpm.*",
-        "prettier.*",
-        "pwd",
-        "sed.*",
-        "sg.*",
-        "shellcheck.*",
-        "sort.*",
-        "stow.*",
-        "stylua.*",
-        "tail.*",
-        "tar.*",
-        "touch.*",
-        "tr.*",
-        "tree.*",
-        "tsc.*",
-        "turbo.*",
-        "uniq.*",
-        "unzip.*",
-        "vite.*",
-        "vitest.*",
-        "wc.*",
-        "which.*",
-        "xargs.*",
-        "yarn.*",
-        "zip.*",
-        "zoxide.*"
-      ],
-      "deniedCommands": [
-        "git push.*"
-      ],
-      "autoAllowReadonly": true
-    },
-    "subagent": {
-      "availableAgents": [
-        "research",
-        "reviewer",
-        "planner",
-        "go",
-        "node",
-        "react",
-        "db"
-      ],
-      "trustedAgents": [
-        "research"
-      ]
-    }
-  },
+  "welcomeMessage": "What are we building?",
+  "tools": ["read", "write", "shell", "subagent/research", "subagent/reviewer"],
+  "resources": ["skill://.kiro/skills/**", "skill://~/.kiro/skills/**"],
   "hooks": [
     {
-      "name": "postToolUse-0",
-      "trigger": "postToolUse",
-      "matcher": "write",
-      "action": {
-        "type": "command",
-        "command": "format_changed_files"
-      },
-      "timeout": 3
+      "name": "format-on-write",
+      "trigger": "PostToolUse",
+      "matcher": "^(fs_write|fs_append|str_replace)$",
+      "action": { "type": "command", "command": "format_changed_files" },
+      "timeout": 10
     }
   ],
-  "welcomeMessage": "What are we building?",
   "permissions": {
     "rules": [
       {
-        "capability": "shell",
-        "match": [
-          "ast-grep*",
-          "awk*",
-          "biome*",
-          "bun*",
-          "cargo*",
-          "cat*",
-          "cloc*",
-          "cp*",
-          "date*",
-          "diff*",
-          "fd*",
-          "find*",
-          "fnm*",
-          "fzf*",
-          "git*",
-          "go *",
-          "grep*",
-          "rg*",
-          "gsed*",
-          "head*",
-          "jq*",
-          "ls*",
-          "mkdir*",
-          "npm*",
-          "pnpm*",
-          "prettier*",
-          "pwd",
-          "sed*",
-          "sg*",
-          "shellcheck*",
-          "sort*",
-          "stow*",
-          "stylua*",
-          "tail*",
-          "tar*",
-          "touch*",
-          "tr*",
-          "tree*",
-          "tsc*",
-          "turbo*",
-          "uniq*",
-          "unzip*",
-          "vite*",
-          "vitest*",
-          "wc*",
-          "which*",
-          "xargs*",
-          "yarn*",
-          "zip*",
-          "zoxide*"
-        ],
+        "capability": "fs_read",
         "effect": "allow"
       },
       {
-        "capability": "shell",
-        "match": [
-          "git push*"
-        ],
-        "effect": "deny"
-      },
-      {
         "capability": "fs_read",
-        "match": [
-          "**/*.env",
-          "**/*.env/**",
-          "**/*.env.*",
-          "**/*.env.*/**",
-          "**/*.envrc",
-          "**/*.envrc/**",
-          "**/secrets/**"
-        ],
+        "match": ["**/*.env", "**/*.env/**", "**/*.env.*", "**/*.env.*/**", "**/*.envrc", "**/*.envrc/**", "**/secrets/**"],
         "effect": "deny"
       },
       {
         "capability": "fs_write",
-        "match": [
-          "**/*.env",
-          "**/*.env.*",
-          "**/*.envrc",
-          "**/secrets/**",
-          "~/.zshrc.local"
-        ],
+        "match": ["**/*.env", "**/*.env/**", "**/*.env.*", "**/*.env.*/**", "**/*.envrc", "**/*.envrc/**", "**/secrets/**", "~/.zshrc.local"],
         "effect": "deny"
       },
       {
-        "capability": "subagent",
+        "capability": "shell",
         "match": [
-          "research"
+          "ast-grep", "ast-grep *", "awk *", "biome", "biome *", "bun", "bun *", "cargo", "cargo *",
+          "cat *", "cloc", "cloc *", "cp *", "date", "date *", "diff *", "fd", "fd *", "find *",
+          "fnm", "fnm *", "fzf", "fzf *", "git", "git *", "go *", "grep *", "rg *", "gsed *",
+          "head *", "jq *", "ls", "ls *", "mkdir *", "npm", "npm *", "pnpm", "pnpm *",
+          "prettier *", "pwd", "sed *", "sg *", "shellcheck *", "sort", "sort *", "stow *",
+          "stylua *", "tail *", "tar *", "touch *", "tr *", "tree", "tree *", "tsc", "tsc *",
+          "turbo *", "uniq", "uniq *", "unzip *", "vite", "vite *", "vitest", "vitest *",
+          "wc", "wc *", "which *", "yarn", "yarn *", "zip *", "zoxide *"
+        ],
+        "exclude": [
+          "git push*", "git reset --hard*", "git clean*",
+          "npm publish*", "pnpm publish*", "yarn publish*", "bun publish*", "cargo publish*",
+          "sed -i*", "gsed -i*", "find * -delete*", "find * -exec*"
         ],
         "effect": "allow"
       },
       {
-        "capability": "fs_read",
+        "capability": "shell",
+        "match": ["git push*", "git -C * push*"],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "ctx7 *", "npx -y ctx7 *", "gh *", "curl -s*", "base64 *", "cut *", "git clone --depth 1 *"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": ["context7/*", "deepwiki/*", "exa/*"],
         "effect": "allow"
       },
       {
         "capability": "subagent",
+        "match": ["research", "reviewer"],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
         "effect": "allow"
       }
     ],
-    "policies": [
-      "read-only-shell"
-    ]
-  },
-  "kiroUpgrade": {
-    "revision": 2,
-    "fingerprint": "sha256:6c34498410c92b468bb8093e8a6a596ef99f3e1a7a8c8ee12851cecef05e6ddc",
-    "source": "sha256:9000597b0594f6695c898227c2666605f57639edc16d9211a2ce53a7b4e561e9"
+    "policies": ["read-only-shell"]
   }
 }
