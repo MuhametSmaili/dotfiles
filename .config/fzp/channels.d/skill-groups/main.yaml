@@ -1,0 +1,28 @@
+metadata:
+  description: Skill groups (install, update, link into this project)
+  group: Agents
+
+# Front end for ~/.config/scripts/skills. Rows are the declared groups with
+# their state and where they are linked in the pane's project. Tab marks
+# several groups; every key acts on the marked ones (or the current one).
+# Quick actions reload the list in place; install/update/restore/remove show
+# their output and wait for a key. Only the common keys are labelled in the
+# header; preview.sh lists them all.
+steps:
+  - title: skill groups · tab to mark several
+    source: '"$FZP_CHANNEL_DIR/source.sh"'
+    columns: [group, count, state, linked, skills]
+    preview: '"$FZP_CHANNEL_DIR/preview.sh" {1}'
+    preview_window: right:50%:wrap
+    fzf: [--ansi, --multi, --tabstop=1, --no-hscroll]
+    keys:
+      enter: {do: 'execute-silent("$FZP_CHANNEL_DIR/act.sh" link {+1})+reload(eval "$FZP_SOURCE")+refresh-preview', label: link}
+      alt-a: {do: 'execute-silent("$FZP_CHANNEL_DIR/act.sh" link-all {+1})+reload(eval "$FZP_SOURCE")+refresh-preview'}
+      ctrl-x: {do: 'execute-silent("$FZP_CHANNEL_DIR/act.sh" unlink {+1})+reload(eval "$FZP_SOURCE")+refresh-preview', label: unlink}
+      alt-g: {do: 'execute-silent("$FZP_CHANNEL_DIR/act.sh" link-global {+1})+reload(eval "$FZP_SOURCE")+refresh-preview'}
+      alt-x: {do: 'execute-silent("$FZP_CHANNEL_DIR/act.sh" unlink-global {+1})+reload(eval "$FZP_SOURCE")+refresh-preview'}
+      ctrl-o: {do: 'execute("$FZP_CHANNEL_DIR/act.sh" install {+1})+reload(eval "$FZP_SOURCE")+refresh-preview', label: install}
+      ctrl-t: {do: 'execute("$FZP_CHANNEL_DIR/act.sh" update {+1})+reload(eval "$FZP_SOURCE")+refresh-preview', label: update}
+      alt-r: {do: 'execute("$FZP_CHANNEL_DIR/act.sh" restore {+1})+reload(eval "$FZP_SOURCE")+refresh-preview'}
+      alt-d: {do: 'execute("$FZP_CHANNEL_DIR/act.sh" remove {+1})+reload(eval "$FZP_SOURCE")+refresh-preview'}
+      ctrl-e: {do: 'execute("$FZP_CHANNEL_DIR/act.sh" edit)+reload(eval "$FZP_SOURCE")+refresh-preview'}

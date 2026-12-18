@@ -1,0 +1,23 @@
+metadata:
+  description: Agent skills (paste into kiro-cli / claude)
+  group: Agents
+
+# Lists SKILL.md files from the pane's project (.kiro, .agents, .claude) and
+# from ~/.kiro/skills, ~/.kiro/tpsdn/skills, ~/.agents/skills and
+# ~/.claude/skills, including grouped skills (group/skill/SKILL.md).
+steps:
+  - title: skills
+    source: '"$FZP_CHANNEL_DIR/source.sh"'
+    columns: [scope, name, summary, path, description]
+    show: [scope, name, summary]
+    preview: '"$FZP_CHANNEL_DIR/preview.sh" {4} {5}'
+    preview_window: right:50%:wrap
+    fzf: [--ansi, --multi, --tabstop=1, --no-hscroll]
+    keys:
+      enter: {do: 'become:"$FZP_CHANNEL_DIR/insert.sh" paste mention {+4}', label: paste}
+      alt-n: {do: 'become:"$FZP_CHANNEL_DIR/insert.sh" paste name {+4}', label: paste name}
+      ctrl-y: {do: 'become:"$FZP_CHANNEL_DIR/insert.sh" copy mention {+4}', label: copy}
+      ctrl-e: {do: "become:${EDITOR:-nvim} {4}", label: edit}
+      # execute, not become: esc in skill-groups comes back here, and the list
+      # reloads to show skills linked or unlinked there.
+      ctrl-g: {do: 'execute(fzp skill-groups)+reload(eval "$FZP_SOURCE")+refresh-preview', label: manage groups}

@@ -1,183 +1,423 @@
 #!/usr/bin/env bash
-set -e
+# skills — grouped agent-skill manager on top of `npx skills` (vercel-labs/skills).
+#
+# Every group is its own `skills` project, so the CLI's lock file, update
+# and restore work natively:
+#
+#   ~/.agents/skill-groups/<group>/
+#       skills-lock.json          pinned commits (written by npx skills)
+#       .kiro/skills/<skill>/     installed skill files
+#   ~/.agents/skills/<group>  ->  ~/.agents/skill-groups/<group>/.kiro/skills
+#
+# The group declarations below are the source of truth: `install` adds what is
+# missing and removes what is no longer declared. `link` exposes a group to an
+# agent (per project or globally) as flat symlinks.
+#
+# Bash 3.2 compatible (no associative arrays / namerefs).
+set -eo pipefail
 
-GLOBAL_SKILLS=(
-    "https://github.com/anthropics/skills --skill skill-creator"
-    "https://github.com/anthropics/skills --skill docx"
-    "https://github.com/anthropics/skills --skill frontend-design"
-)
+AGENTS_HOME="${AGENTS_HOME:-$HOME/.agents}"
+GROUPS_HOME="${SKILL_GROUPS_HOME:-$AGENTS_HOME/skill-groups}"
+SKILLS_HOME="$AGENTS_HOME/skills"
+STORE_AGENT="kiro-cli"        # agent whose project layout is used inside each group
+STORE_SUBDIR=".kiro/skills"   # where $STORE_AGENT puts project skills
 
-REACT_SKILLS=(
-    "softaworks/agent-toolkit@react-useeffect"
-    "https://github.com/vercel-labs/agent-skills --skill vercel-react-best-practices"
-    "softaworks/agent-toolkit@react-dev"
-    "https://github.com/vercel-labs/agent-skills --skill react-view-transitions"
-    "softaworks/agent-toolkit@design-system-starter"
-    "softaworks/agent-toolkit@c4-architecture"
-    "softaworks/agent-toolkit@backend-to-frontend-handoff-docs"
-    "softaworks/agent-toolkit@frontend-to-backend-requirements"
-    "softaworks/agent-toolkit@openapi-to-typescript"
-)
+ALL_GROUPS="general frontend db go node k8s docs slidev"
+ALL_TARGETS="kiro claude opencode pi"
 
-DB_SKILLS=(
-    "https://github.com/supabase/agent-skills --skill supabase-postgres-best-practices"
-    "https://github.com/planetscale/database-skills --skill mysql"
-)
-
-GO_SKILLS=(
-    "https://github.com/affaan-m/everything-claude-code --skill golang-patterns"
-    "https://github.com/affaan-m/everything-claude-code --skill api-design"
-    "https://github.com/Jeffallan/claude-skills --skill golang-pro"
-)
-
-NODE_SKILLS=(
-    "https://github.com/Jeffallan/claude-skills --skill nestjs-expert"
-)
-
-K8S_SKILLS=(
-    "https://github.com/Jeffallan/claude-skills --skill kubernetes-specialist"
-)
-
-SLIDEV_SKILLS=(
-    "https://github.com/antfu/skills --skill slidev"
-    "yoanbernabeu/slidev-skills"
-)
-
-DOCS_SKILLS=(
-    "https://github.com/anthropics/skills --skill docx"
-    "https://github.com/anthropics/skills --skill pptx"
-    "https://github.com/anthropics/skills --skill pdf"
-    "https://github.com/anthropics/skills --skill xlsx"
-)
-
-TARGETS=()
-
-clean_skills() {
-    echo "🧹 Cleaning skills..."
-    for target in "${TARGETS[@]}"; do
-        case "$target" in
-            kiro)     echo "  → kiro";     npx skills remove --all --agent kiro-cli -y 2>/dev/null || true ;;
-            claude)   echo "  → claude";   npx skills remove --all --agent claude-code -y 2>/dev/null || true ;;
-            opencode) echo "  → opencode"; npx skills remove --all --agent opencode -y 2>/dev/null || true ;;
-            pi)       echo "  → pi";       npx skills remove --all --agent pi -y 2>/dev/null || true ;;
-        esac
-    done
-    echo "✓ Clean"
+# ── Group declarations: one "<owner/repo> <skill>" per line, "*" = whole repo ──
+group_specs() {
+    case "$1" in
+        general) printf '%s\n' \
+            "anthropics/skills skill-creator" \
+            "softaworks/agent-toolkit c4-architecture" \
+            "ast-grep/agent-skill ast-grep" \
+            "ast-grep/agent-skill ast-grep-outline" ;;
+        frontend) printf '%s\n' \
+            "anthropics/skills frontend-design" \
+            "softaworks/agent-toolkit react-useeffect" \
+            "softaworks/agent-toolkit react-dev" \
+            "vercel-labs/agent-skills vercel-react-best-practices" \
+            "vercel-labs/agent-skills vercel-react-view-transitions" \
+            "softaworks/agent-toolkit design-system-starter" \
+            "softaworks/agent-toolkit backend-to-frontend-handoff-docs" \
+            "softaworks/agent-toolkit frontend-to-backend-requirements" \
+            "softaworks/agent-toolkit openapi-to-typescript" ;;
+        db) printf '%s\n' \
+            "supabase/agent-skills supabase-postgres-best-practices" \
+            "planetscale/database-skills mysql" ;;
+        go) printf '%s\n' \
+            "affaan-m/everything-claude-code golang-patterns" \
+            "affaan-m/everything-claude-code api-design" \
+            "Jeffallan/claude-skills golang-pro" ;;
+        node) printf '%s\n' \
+            "Jeffallan/claude-skills nestjs-expert" ;;
+        k8s) printf '%s\n' \
+            "Jeffallan/claude-skills kubernetes-specialist" ;;
+        docs) printf '%s\n' \
+            "anthropics/skills docx" \
+            "anthropics/skills pptx" \
+            "anthropics/skills pdf" \
+            "anthropics/skills xlsx" ;;
+        slidev) printf '%s\n' \
+            "slidevjs/slidev slidev" \
+            "yoanbernabeu/slidev-skills *" ;;
+        *) return 1 ;;
+    esac
 }
 
-install_skill() {
-    local desc="$1"; shift
-    echo "  → $desc"
-    npx skills add "$@" 2>/dev/null || echo "  ⚠ Failed: $desc"
+VERBOSE=0
+FORCE=0
+
+say()  { printf '%s\n' "$*"; }
+warn() { printf '  ⚠ %s\n' "$*" >&2; }
+die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+group_dir() { printf '%s/%s' "$GROUPS_HOME" "$1"; }
+store_dir() { printf '%s/%s/%s' "$GROUPS_HOME" "$1" "$STORE_SUBDIR"; }
+lock_file() { printf '%s/%s/skills-lock.json' "$GROUPS_HOME" "$1"; }
+
+# Strip ANSI codes, spinner frames, npm noise and empty box lines from CLI output.
+clean_log() {
+    local esc; esc="$(printf '\033')"
+    sed -e "s/${esc}\[[0-9;?]*[A-Za-z]//g" "$1" \
+        | grep -v -e 'npm warn' -e '[◒◐◓◑]' -e '^[[:space:]│├╮╯─]*$' || true
 }
+
+# run_skills <dir> <args...> — run `npx skills` inside a group project.
+run_skills() {
+    local dir="$1"; shift
+    local log="$dir/.last.log"
+    if [[ $VERBOSE -eq 1 ]]; then
+        (cd "$dir" && npx -y skills "$@" </dev/null)
+    elif (cd "$dir" && npx -y skills "$@" </dev/null >"$log" 2>&1); then
+        return 0
+    else
+        clean_log "$log" | tail -n 6 | sed 's/^/      /' >&2
+        return 1
+    fi
+}
+
+# Prints "<skill> <source>" for every skill recorded in a group's lock file.
+lock_entries() {
+    local lock; lock="$(lock_file "$1")"
+    [[ -f "$lock" ]] || return 0
+    jq -r '.skills | to_entries[] | "\(.key) \(.value.source)"' "$lock"
+}
+
+is_installed() {
+    local g="$1" repo="$2" skill="$3"
+    if [[ "$skill" == "*" ]]; then
+        lock_entries "$g" | awk -v r="$repo" '$2 == r { f = 1 } END { exit !f }'
+    else
+        [[ -f "$(store_dir "$g")/$skill/SKILL.md" ]] &&
+            lock_entries "$g" | awk -v s="$skill" -v r="$repo" '$1 == s && $2 == r { f = 1 } END { exit !f }'
+    fi
+}
+
+is_declared() {
+    local g="$1" name="$2" src="$3" repo skill
+    while read -r repo skill; do
+        if [[ "$repo" == "$src" && ( "$skill" == "*" || "$skill" == "$name" ) ]]; then
+            return 0
+        fi
+    done < <(group_specs "$g")
+    return 1
+}
+
+# Create the group project and the ~/.agents/skills/<group> symlink.
+ensure_group() {
+    local g="$1" link="$SKILLS_HOME/$1"
+    if [[ -e "$link" && ! -L "$link" ]]; then
+        die "$link exists and is not managed by this script — move it away first"
+    fi
+    mkdir -p "$(store_dir "$g")" "$SKILLS_HOME"
+    ln -sfn "$(store_dir "$g")" "$link"
+}
+
+# ── Commands ────────────────────────────────────────────────────────────────
 
 install_group() {
-    local skills_array_name="$1"
-    local scope="$2"
-    local entries=()
+    local g="$1" repo skill name src
+    ensure_group "$g"
+    say "📦 $g"
+    while read -r repo skill; do
+        [[ -n "$repo" ]] || continue
+        if [[ $FORCE -eq 0 ]] && is_installed "$g" "$repo" "$skill"; then
+            if [[ $VERBOSE -eq 1 ]]; then say "  = $repo $skill"; fi
+            continue
+        fi
+        say "  + $repo $skill"
+        run_skills "$(group_dir "$g")" add "$repo" --skill "$skill" -a "$STORE_AGENT" -y \
+            || warn "failed: $repo $skill"
+    done < <(group_specs "$g")
 
-    # Copy from named array — bash 3.2 compatible (no nameref)
-    eval "entries=(\"\${${skills_array_name}[@]}\")"
+    # Remove skills that are installed but no longer declared.
+    while read -r name src; do
+        [[ -n "$name" ]] || continue
+        if is_declared "$g" "$name" "$src"; then continue; fi
+        say "  - $name ($src, no longer declared)"
+        run_skills "$(group_dir "$g")" remove "$name" -y || warn "failed to remove $name"
+    done < <(lock_entries "$g")
+}
 
-    local g=""; [[ "$scope" == "global" ]] && g="-g"
+update_group() {
+    local g="$1" dir; dir="$(group_dir "$g")"
+    if [[ ! -f "$(lock_file "$g")" ]]; then
+        warn "$g is not installed — run: skills install $g"; return 0
+    fi
+    say "🔄 $g"
+    if run_skills "$dir" update -p -y; then
+        if [[ $VERBOSE -eq 0 ]]; then
+            clean_log "$dir/.last.log" | grep -E '✓|✗|[Uu]pdat|[Ff]ail' | sed 's/^/  /' || true
+        fi
+    else
+        warn "update failed for $g"
+    fi
+}
 
-    for entry in "${entries[@]}"; do
-        local name="${entry##*--skill }"
-        [[ "$name" == "$entry" ]] && name="${entry##*/}"
+# Re-download skills from the lock file (e.g. on a fresh machine).
+restore_group() {
+    local g="$1"
+    if [[ ! -f "$(lock_file "$g")" ]]; then
+        warn "$g has no lock file — run: skills install $g"; return 0
+    fi
+    ensure_group "$g"
+    say "♻️  $g"
+    run_skills "$(group_dir "$g")" experimental_install -a "$STORE_AGENT" || warn "restore failed for $g"
+    flatten_group "$g"
+}
 
-        for target in "${TARGETS[@]}"; do
-            case "$target" in
-                kiro)     install_skill "$name (kiro)" $entry $g -a kiro-cli --copy -y ;;
-                claude)   install_skill "$name (claude)" $entry $g -a claude-code --copy -y ;;
-                opencode) install_skill "$name (opencode)" $entry $g -a opencode --copy -y ;;
-                pi)       install_skill "$name (pi)" $entry $g -a pi --copy -y ;;
-            esac
-        done
+# experimental_install keeps the files in <group>/.agents/skills and symlinks
+# them into .kiro/skills; move them back so every group has one plain copy.
+flatten_group() {
+    local g="$1" store link target
+    store="$(store_dir "$g")"
+    for link in "$store"/*; do
+        [[ -L "$link" ]] || continue
+        target="$(cd "$store" && cd "$(readlink "$link")" && pwd -P)" || continue
+        rm "$link"
+        mv "$target" "$link"
     done
+    rmdir "$(group_dir "$g")/.agents/skills" "$(group_dir "$g")/.agents" 2>/dev/null || true
+}
+
+list_group() {
+    local g="$1" repo skill name src
+    say "$g"
+    if [[ ! -d "$(store_dir "$g")" ]]; then say "  (not installed)"; return 0; fi
+    while read -r name src; do
+        if [[ -n "$name" ]]; then printf '  %-40s %s\n' "$name" "$src"; fi
+    done < <(lock_entries "$g" | sort)
+    while read -r repo skill; do
+        if ! is_installed "$g" "$repo" "$skill"; then
+            printf '  %-40s %s (missing)\n' "$skill" "$repo"
+        fi
+    done < <(group_specs "$g")
+}
+
+remove_group() {
+    local g="$1"
+    say "🗑  $g"
+    if [[ -L "$SKILLS_HOME/$g" ]]; then rm "$SKILLS_HOME/$g"; fi
+    rm -rf "$(group_dir "$g")"
+}
+
+# Project dirs in ./ that hold links into group <g>, as "kiro,claude,agents".
+linked_here() {
+    local g="$1" out="" label dir
+    for label in kiro claude agents; do
+        case "$label" in
+            kiro) dir=.kiro/skills ;; claude) dir=.claude/skills ;; agents) dir=.agents/skills ;;
+        esac
+        [[ -d "$dir" ]] || continue
+        if [[ -n "$(group_links "$g" "$PWD/$dir")" ]]; then out+="${out:+,}$label"; fi
+    done
+    printf '%s' "$out"
+}
+
+# One line per group: group, skill count, state, links in ./, skill names.
+status_group() {
+    local g="$1" tsv="$2" repo skill name src missing=0 count=0 names="" state linked
+    while read -r repo skill; do
+        if ! is_installed "$g" "$repo" "$skill"; then missing=$((missing + 1)); fi
+    done < <(group_specs "$g")
+    while read -r name src; do
+        [[ -n "$name" ]] || continue
+        count=$((count + 1)); names+="${names:+, }$name"
+    done < <(lock_entries "$g" | sort)
+    if [[ ! -f "$(lock_file "$g")" ]]; then state="not installed"
+    elif [[ $missing -gt 0 ]]; then state="missing $missing"
+    else state="installed"
+    fi
+    linked="$(linked_here "$g")"
+    if [[ "$tsv" == 1 ]]; then
+        printf '%s\t%s\t%s\t%s\t%s\n' "$g" "$count" "$state" "${linked:--}" "${names:--}"
+    else
+        printf '%-10s %3s  %-14s %-18s %s\n' "$g" "$count" "$state" "${linked:--}" "$names"
+    fi
+}
+
+target_dir() {
+    case "$1:$2" in
+        kiro:project)      echo ".kiro/skills" ;;
+        kiro:global)       echo "$HOME/.kiro/skills" ;;
+        claude:project)    echo ".claude/skills" ;;
+        claude:global)     echo "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills" ;;
+        opencode:project)  echo ".agents/skills" ;;
+        opencode:global)   echo "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills" ;;
+        pi:project)        echo ".agents/skills" ;;
+        pi:global)         echo "$HOME/.agents/skills" ;;
+    esac
+}
+
+# Symlinks in <dest> that point into group <g>.
+group_links() {
+    local g="$1" dest="$2" l
+    for l in "$dest"/*; do
+        [[ -L "$l" ]] || continue
+        case "$(readlink "$l")" in "$SKILLS_HOME/$g/"*) printf '%s\n' "$l" ;; esac
+    done
+}
+
+link_group() {
+    local g="$1" t="$2" scope="$3" src="$SKILLS_HOME/$1" dest l s n=0
+    if [[ ! -d "$src" ]]; then warn "$g is not installed — run: skills install $g"; return 0; fi
+    dest="$(target_dir "$t" "$scope")"
+    [[ "$dest" == /* ]] || dest="$PWD/$dest"
+    mkdir -p "$dest"
+    if [[ "$(cd "$dest" && pwd -P)" == "$(cd "$SKILLS_HOME" && pwd -P)" ]]; then
+        say "  $t: $dest is the skill store itself — nothing to link"; return 0
+    fi
+    # Drop dangling links left by skills that were removed from the group.
+    while read -r l; do
+        if [[ -n "$l" && ! -e "$l" ]]; then rm "$l"; fi
+    done < <(group_links "$g" "$dest")
+    for s in "$src"/*; do
+        [[ -f "$s/SKILL.md" ]] || continue
+        s="${s##*/}"
+        if [[ -e "$dest/$s" && ! -L "$dest/$s" ]]; then
+            warn "$dest/$s exists and is not a symlink — skipped"; continue
+        fi
+        ln -sfn "$src/$s" "$dest/$s"
+        n=$((n + 1))
+    done
+    say "  🔗 $g → $t: $n skills in $dest"
+}
+
+unlink_group() {
+    local g="$1" t="$2" scope="$3" dest l n=0
+    dest="$(target_dir "$t" "$scope")"
+    [[ "$dest" == /* ]] || dest="$PWD/$dest"
+    [[ -d "$dest" ]] || return 0
+    while read -r l; do
+        [[ -n "$l" ]] || continue
+        rm "$l"; n=$((n + 1))
+    done < <(group_links "$g" "$dest")
+    if [[ $n -gt 0 ]]; then say "  ✂️  $g ✕ $t: removed $n links from $dest"; fi
 }
 
 usage() {
     cat <<EOF
-Usage: skills [--target kiro|claude|opencode|all] [group...]
+Usage: skills <command> [options] [group...|all]
 
-Targets:
-  --target kiro      Kiro CLI only (.kiro/skills)
-  --target claude    Claude Code only (.claude/skills)
-  --target opencode  OpenCode only (~/.config/opencode/skills)
-  --target pi        Pi only (.pi/skills)
-  --target all       All targets (default)
+Commands:
+  install [group...]   Sync groups to their declaration: add missing, remove undeclared
+  update  [group...]   Update installed skills to the latest upstream commits
+  restore [group...]   Re-download skills from each group's lock file
+  list    [group...]   Show installed skills (and declared-but-missing ones)
+  status  [group...]   One line per group: count, state, links in ./ (SKILLS_TSV=1 for tabs)
+  link    <group...>   Symlink a group's skills into an agent's skills dir
+  unlink  <group...>   Remove those symlinks
+  remove  <group...>   Delete a group's skills and lock file
 
-Groups:
-  global    General-purpose skills (installed globally)
-  react     React + TypeScript skills (installed locally)
-  go        Go + API design skills (installed locally)
-  node      Node/Bun backend skills (installed locally)
-  k8s       Kubernetes specialist skills (installed locally)
-  db        Database skills (installed locally)
-  docs      Document generation skills (installed locally)
-  slidev    Slidev presentation skills (installed locally)
-  all       All groups
-  clean     Remove all installed skills for target(s)
+  install/update/restore/list/status default to all groups.
+  In tmux: prefix o K opens a picker for all of this (fzp skill-groups).
 
-No group = global only.
+Options:
+  -t, --target <t>     link/unlink target: kiro|claude|opencode|pi|all (default: kiro,
+                       repeatable or comma-separated)
+  -g, --global         link/unlink into the agent's global dir instead of ./
+  -f, --force          install: re-add skills even if already installed
+  -v, --verbose        Show full npx skills output
+
+Groups: $ALL_GROUPS
+
+Store: $SKILLS_HOME/<group>/<skill>
+Locks: $GROUPS_HOME/<group>/skills-lock.json
 
 Examples:
-  skills global                       # global, all targets
-  skills react                        # react local, all targets
-  skills --target kiro go k8s         # go+k8s, kiro only
-  skills --target claude react db     # react+db local, claude only
-  skills clean                        # clean all targets
-  skills --target kiro clean          # clean kiro only
+  skills install                     # install/sync every group
+  skills install frontend go         # just these groups
+  skills update                      # pull latest for everything
+  skills link frontend               # ./.kiro/skills/<skill> -> store
+  skills link -t claude,kiro go k8s  # into ./.claude/skills and ./.kiro/skills
+  skills link -g general             # into ~/.kiro/skills
+  skills unlink frontend
 EOF
 }
 
 main() {
-    if ! command -v npx &>/dev/null; then
-        echo "⚠ npx not available"
-        return 1
-    fi
-
-    local groups=()
+    local cmd="${1:-}"; [[ $# -gt 0 ]] && shift
+    local groups=() targets=() scope=project t g
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            --target)
-                shift
-                case "${1:-}" in
-                    kiro)     TARGETS+=(kiro) ;;
-                    claude)   TARGETS+=(claude) ;;
-                    opencode) TARGETS+=(opencode) ;;
-                    pi)       TARGETS+=(pi) ;;
-                    all)      TARGETS=(kiro claude opencode pi) ;;
-                    *)      error "Unknown target: ${1:-}"; usage; return 1 ;;
-                esac
-                ;;
-            -h|--help) usage; return ;;
-            *) groups+=("$1") ;;
+            -t|--target)
+                shift; [[ -n "${1:-}" ]] || die "--target needs a value"
+                for t in $(printf '%s' "$1" | tr ',' ' '); do
+                    case "$t" in
+                        all) read -ra targets <<< "$ALL_TARGETS" ;;
+                        kiro|claude|opencode|pi) targets+=("$t") ;;
+                        *) die "unknown target: $t" ;;
+                    esac
+                done ;;
+            -g|--global)  scope=global ;;
+            -f|--force)   FORCE=1 ;;
+            -v|--verbose) VERBOSE=1 ;;
+            -h|--help)    usage; return 0 ;;
+            all)          read -ra groups <<< "$ALL_GROUPS" ;;
+            -*)           die "unknown option: $1" ;;
+            *)            groups+=("$1") ;;
         esac
         shift
     done
 
-    [[ ${#TARGETS[@]} -eq 0 ]] && TARGETS=(kiro claude opencode pi)
-    [[ ${#groups[@]} -eq 0 ]] && { usage; return; }
-
-    for group in "${groups[@]}"; do
-        case "$group" in
-            global)  echo "🧠 Installing global skills...";        install_group GLOBAL_SKILLS global ;;
-            react)   echo "⚛️  Installing React skills (local)...";   install_group REACT_SKILLS local ;;
-            go)      echo "🐹 Installing Go skills (local)...";     install_group GO_SKILLS local ;;
-            node)    echo "🟢 Installing Node skills (local)...";   install_group NODE_SKILLS local ;;
-            k8s)     echo "☸️  Installing K8s skills (local)...";     install_group K8S_SKILLS local ;;
-            db)      echo "🗄️  Installing DB skills (local)...";      install_group DB_SKILLS local ;;
-            docs)    echo "📄 Installing Docs skills (local)...";    install_group DOCS_SKILLS local ;;
-            slidev)  echo "🎨 Installing Slidev skills (local)...";  install_group SLIDEV_SKILLS local ;;
-            clean)   clean_skills; return ;;
-            all)     main "${TARGETS[@]/#/--target }" global react go node k8s db docs slidev; return ;;
-            *)      echo "Unknown group: $group"; usage; return 1 ;;
-        esac
+    for g in "${groups[@]}"; do
+        group_specs "$g" >/dev/null || die "unknown group: $g (groups: $ALL_GROUPS)"
     done
+    [[ ${#targets[@]} -gt 0 ]] || targets=(kiro)
 
-    echo "✓ Done"
+    case "$cmd" in
+        install|add|update|up|restore) command -v npx >/dev/null || die "npx not found" ;;
+    esac
+    case "$cmd" in
+        install|add|list|ls|status|st) command -v jq >/dev/null || die "jq not found" ;;
+    esac
+    case "$cmd" in
+        link|unlink|remove|rm)
+            [[ ${#groups[@]} -gt 0 ]] || die "$cmd needs at least one group (or 'all')" ;;
+        *)
+            [[ ${#groups[@]} -gt 0 ]] || read -ra groups <<< "$ALL_GROUPS" ;;
+    esac
+
+    case "$cmd" in
+        install|add) for g in "${groups[@]}"; do install_group "$g"; done ;;
+        update|up)   for g in "${groups[@]}"; do update_group "$g"; done ;;
+        restore)     for g in "${groups[@]}"; do restore_group "$g"; done ;;
+        list|ls)     for g in "${groups[@]}"; do list_group "$g"; done ;;
+        status|st)
+            local tsv=0; [[ "${SKILLS_TSV:-0}" == 1 ]] && tsv=1
+            if [[ $tsv -eq 0 ]]; then printf '%-10s %3s  %-14s %-18s %s\n' GROUP N STATE "LINKED (./)" SKILLS; fi
+            for g in "${groups[@]}"; do status_group "$g" "$tsv"; done ;;
+        remove|rm)   for g in "${groups[@]}"; do remove_group "$g"; done ;;
+        link|unlink)
+            for g in "${groups[@]}"; do
+                for t in "${targets[@]}"; do "${cmd}_group" "$g" "$t" "$scope"; done
+            done ;;
+        ""|help)     usage ;;
+        *)           usage; return 1 ;;
+    esac
 }
 
 main "$@"
