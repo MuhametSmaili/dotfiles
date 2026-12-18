@@ -1,7 +1,7 @@
 [core]
 	editor = nvim
 	pager = delta
-	excludesFile = ~/.config/git/ignore
+	# core.excludesFile lives in ./config.excludes (see the comment there).
 
 [interactive]
 	diffFilter = delta --color-only
@@ -54,6 +54,7 @@
 
 [include]
   path = ./config.local
+  path = ./config.excludes
 
 [mergetool "codediff"]
 	cmd = nvim \"$MERGED\" -c \"CodeDiff merge \\\"$MERGED\\\"\"

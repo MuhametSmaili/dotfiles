@@ -12,5 +12,7 @@
 .claude/
 */.agent/
 **/.agent/
+**/.agents/
+AGENTS.md
 .pi
 .pi-subagents/

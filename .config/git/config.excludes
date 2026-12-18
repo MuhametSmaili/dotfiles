@@ -1,0 +1,9 @@
+# Included from ./config, never set directly in it.
+#
+# Kiro (3.10.x) turns the git global excludes file into fs_read deny rules for the
+# agent. It finds that file with `git config --global core.excludesfile`, which does
+# not follow [include], and falls back to ~/.config/git/ignore. Keeping the setting
+# here and the file under a different name lets git ignore these paths everywhere
+# while the agent can still read them (e.g. .agent/ notes).
+[core]
+	excludesFile = ~/.config/git/ignore-global
